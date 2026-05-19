@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #050505;
+  --color-charcoal: #0A0A0A;
+  --color-violet-400: #a855f7;
+  --color-violet-500: #8b5cf6;
+  --color-violet-600: #7c3aed;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-display: ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html, body {
+    @apply h-full m-0 overflow-hidden;
+  }
+  body {
+    @apply bg-gradient-to-br from-[#050505] to-[#0F0F0F] text-slate-300 antialiased selection:bg-violet-500/30;
+  }
+}
+
+.glass-panel {
+  @apply bg-[#111111] border border-white/10 shadow-xl rounded-2xl;
+}
+
+.glass-input {
+  @apply bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-slate-300 placeholder-slate-500 outline-none focus:ring-1 focus:ring-violet-500 transition-all;
+}
+
+.btn-primary {
+  @apply bg-violet-600 hover:bg-violet-500 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-[0_0_15px_rgba(139,92,246,0.3)];
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes ken-burns {
+  0% { transform: scale(1) translate(0, 0); }
+  50% { transform: scale(1.15) translate(-2%, -3%); }
+  100% { transform: scale(1.05) translate(2%, 2%); }
+}
+
+.animate-ken-burns {
+  animation: ken-burns 30s ease-in-out infinite alternate;
+}

@@ -1,0 +1,61 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAdmin() { return false; }
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'tier', 'credits']) &&
+             data.uid == userId &&
+             data.tier in ['Free', 'Pro'] &&
+             data.credits is number && data.credits >= 0 &&
+             (data.email == null || data.email is string) &&
+             (data.lifetimeGenerations == null || data.lifetimeGenerations is number) &&
+             (data.createdAt == null || data.createdAt is timestamp) &&
+             (data.updatedAt == null || data.updatedAt is timestamp);
+    }
+
+    function isValidProject(data, userId) {
+      return data.keys().size() >= 3 &&
+             data.keys().hasAll(['uid', 'title', 'status']) &&
+             data.uid == userId &&
+             data.title is string && data.title.size() <= 200 &&
+             data.status in ['pending', 'generating', 'completed', 'failed'] &&
+             data.createdAt is timestamp &&
+             (data.prompt == null || (data.prompt is string && data.prompt.size() <= 2000)) &&
+             (data.expandedPrompt == null || (data.expandedPrompt is string && data.expandedPrompt.size() <= 4000)) &&
+             (data.mode == null || data.mode in ['studio', 'fasttrack']) &&
+             (data.aspectRatio == null || data.aspectRatio is string) &&
+             (data.motionStrength == null || data.motionStrength is number) &&
+             (data.stylePreset == null || data.stylePreset is string) &&
+             (data.videoUrl == null || data.videoUrl is string) &&
+             (data.thumbnailUrl == null || data.thumbnailUrl is string) &&
+             (data.sourceImage == null || data.sourceImage is string) &&
+             (data.sourceUrl == null || data.sourceUrl is string);
+    }
+    
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      // Allow creation for new users, initialization
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming(), userId);
+      // Allow updates (like decrementing credits or upgrading tier via Stripe)
+      // Normally Stripe webhook is backend (admin), which circumvents rules. But client might decrement.
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming(), userId) && existing().uid == incoming().uid;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(projectId) && isValidProject(incoming(), userId) && incoming().createdAt == request.time;
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidProject(incoming(), userId) && existing().uid == incoming().uid;
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+  }
+}
